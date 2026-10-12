@@ -7,7 +7,7 @@ export function Dashboard() {
     const navigate = useNavigate();
     const [error, setError] = useState<string | null>(null);
 
-    const HandleLogOut = async () => {
+    const handleLogOut = async () => {
         setError(null);
         try {
             await logout();
@@ -26,7 +26,7 @@ export function Dashboard() {
         <>
             <h1>Dashboard Page</h1>
             {error && <p style={{ color: 'red' }}>{error}</p>}
-            <button onClick={HandleLogOut}>Exit</button>
+            <button onClick={handleLogOut}>Exit</button>
         </>
     );
 };
