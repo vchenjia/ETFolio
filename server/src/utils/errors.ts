@@ -25,7 +25,7 @@ export class InsufficientFundsError extends AppError {
     }
 }
 
-export class InsuficientSharesError extends AppError {
+export class InsufficientSharesError extends AppError {
     constructor(message: string) { 
         super(message, 422)
     }
