@@ -2,6 +2,7 @@ import { type Request, type Response } from 'express';
 import { HydratedDocument } from 'mongoose';
 import User, { type IUser, type IUserMethods } from '../models/user.model.js';
 import { generateToken } from '../utils/jwt.js';
+import Portfolio, { IPortfolio } from '../models/portfolio.model.js';
 
 interface RegisterBody {
     username: string,
@@ -27,6 +28,11 @@ export async function register(req: Request<{}, {}, RegisterBody>, res: Response
     }
     const newUser: HydratedDocument<IUser> = new User({ username, email, password });
     await newUser.save();
+    const userPortfolio: HydratedDocument<IPortfolio> = new Portfolio({
+        userId: newUser._id,
+        positions: [],
+    });
+    await userPortfolio.save();
     const token = generateToken(newUser.id);
     res.cookie("access_token", token, { httpOnly: true, secure: true, sameSite: 'none', maxAge: 1000 * 60 * 60 * 24 * 1 });
     res.status(201).json({ message: "New user created succesfully" });

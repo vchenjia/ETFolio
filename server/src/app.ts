@@ -1,8 +1,9 @@
 import express from 'express';
 import cors from 'cors';
-import { errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import etfRoutes from './routes/etfRoutes.js'
+import portfolioRoutes from './routes/portfolioRoutes.js'
+import { errorHandler } from './middleware/errorHandler.js';
 import cookieParser from 'cookie-parser';
 
 
@@ -16,6 +17,7 @@ app.get('/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/etf', etfRoutes);
+app.use('/api/portfolio', portfolioRoutes)
 
 app.use(errorHandler);
 

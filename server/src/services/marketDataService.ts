@@ -1,6 +1,6 @@
 import { restClient, GetStocksAggregatesTimespanEnum } from "@massive.com/client-js";
 import { getRedis } from "../config/redis.js";
-import { ValidationError } from "../utils/errors.js";
+import { NotFoundError, ValidationError } from "../utils/errors.js";
 
 let rest: ReturnType<typeof restClient> | undefined;
 
@@ -33,8 +33,6 @@ export interface AggregateParams {
 const DEFAULT_AGGREGATE_PARAMS = {
     multiplier: 1,
     timespan: GetStocksAggregatesTimespanEnum.Day,
-    from: getFormattedDate(1),
-    to: getFormattedDate(),
 };
 
 function parseOptionalNumber(value: string | undefined): number | undefined {
@@ -54,11 +52,11 @@ export function parseAggregateParams(query: {
     to?: string;
 }): AggregateParams {
     const { stocksTicker, multiplier, timespan, from, to } = query;
-    if (!stocksTicker) { 
+    if (!stocksTicker) {
         throw new ValidationError('stocksTicker is required');
     }
     const TimeSpanValues = Object.values(GetStocksAggregatesTimespanEnum);
-    if (timespan !== undefined && !TimeSpanValues.includes(timespan as GetStocksAggregatesTimespanEnum)) { 
+    if (timespan !== undefined && !TimeSpanValues.includes(timespan as GetStocksAggregatesTimespanEnum)) {
         throw new ValidationError(`Invalid timespan: ${timespan}`);
     }
 
@@ -84,8 +82,8 @@ export async function getStock(params: AggregateParams) {
         stocksTicker: params.stocksTicker,
         multiplier: params.multiplier ?? DEFAULT_AGGREGATE_PARAMS.multiplier,
         timespan: params.timespan ?? DEFAULT_AGGREGATE_PARAMS.timespan,
-        from: params.from ?? DEFAULT_AGGREGATE_PARAMS.from,
-        to: params.to ?? DEFAULT_AGGREGATE_PARAMS.to,
+        from: params.from ?? getFormattedDate(1),
+        to: params.to ?? getFormattedDate(),
     };
     const cacheKey = getCacheKey(newParams);
     const cached = await getRedis().get(cacheKey);
@@ -95,4 +93,11 @@ export async function getStock(params: AggregateParams) {
     const response = await rest.getStocksAggregates(newParams);
     await getRedis().set(cacheKey, JSON.stringify(response), 'EX', STOCK_CACHE_TTL_SECONDS)
     return response;
+}
+
+export async function getLatestPrice(ticker: string): Promise<number> {
+    const stockInfo = await getStock({ stocksTicker: ticker, from: getFormattedDate(7) });
+    const latestBar = stockInfo.results?.at(-1);
+    if (!latestBar) { throw new NotFoundError(`No price data for ${ticker}`); }
+    return latestBar.c;
 }
