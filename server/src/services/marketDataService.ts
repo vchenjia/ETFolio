@@ -101,3 +101,9 @@ export async function getLatestPrice(ticker: string): Promise<number> {
     if (!latestBar) { throw new NotFoundError(`No price data for ${ticker}`); }
     return latestBar.c;
 }
+
+export async function getLatestPrices(tickers: string[]): Promise<Record<string, number>> {
+    const tickerPricePair = await Promise.all(tickers.map(async (ticker): Promise<[string, number]> => [ticker, await getLatestPrice(ticker)]));
+    const portfolioPrices = Object.fromEntries(tickerPricePair);
+    return portfolioPrices;
+};
