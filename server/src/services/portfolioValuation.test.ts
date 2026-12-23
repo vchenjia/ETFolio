@@ -1,5 +1,36 @@
 import { describe, it, expect } from 'vitest';
-import { calculatePortfolioValue } from './portfolioValuation.js';
+import { calculatePortfolioValue, valuePosition } from './portfolioValuation.js';
+
+describe('valuePosition', () => {
+    it('Computes market value and a gain when the price is above average cost', () => {
+        const position = { ticker: 'SPY', quantity: 2, averageCost: 100 };
+        const currentPrice = 150;
+        const expectedValuation = {
+            ticker: 'SPY',
+            quantity: 2,
+            averageCost: 100,
+            currentPrice: 150,
+            marketValue: 300,
+            unrealizedGain: 100,
+        };
+
+        const result = valuePosition(position, currentPrice);
+
+        expect(result).toEqual(expectedValuation);
+    });
+
+    it('Returns a negative unrealized gain when the price is below average cost', () => {
+        const position = { ticker: 'SPY', quantity: 4.25, averageCost: 754.37 };
+        const priceBelowAverageCost = 731.48;
+        const expectedMarketValue = 3108.79;
+        const expectedUnrealizedGain = -97.2825;
+
+        const result = valuePosition(position, priceBelowAverageCost);
+
+        expect(result.marketValue).toBe(expectedMarketValue);
+        expect(result.unrealizedGain).toBe(expectedUnrealizedGain);
+    });
+});
 
 describe('calculatePortfolioValue', () => {
     it('Returns cash value when there are no positions', () => {
@@ -8,13 +39,16 @@ describe('calculatePortfolioValue', () => {
 
         const result = calculatePortfolioValue(cash, [], {});
 
-        expect(result).toBe(expectedTotal);
+        expect(result.positions).toEqual([]);
+        expect(result.positionsValue).toBe(0);
+        expect(result.totalValue).toBe(expectedTotal);
     });
 
     it('Adds the market value of a single position to the cash', () => {
         const cash = 1000;
         const spyShares = 2;
         const spyPrice = 150;
+        const expectedPositionsValue = 300;
         const expectedTotal = 1300;
 
         const result = calculatePortfolioValue(
@@ -23,15 +57,18 @@ describe('calculatePortfolioValue', () => {
             { SPY: spyPrice },
         );
 
-        expect(result).toBe(expectedTotal);
+        expect(result.positionsValue).toBe(expectedPositionsValue);
+        expect(result.totalValue).toBe(expectedTotal);
     });
 
-    it('Sums all positions', () => {
+    it('Sums all positions and keeps one valuation per holding', () => {
         const cash = 500;
         const spyShares = 2;
         const spyPrice = 150;
         const aaplShares = 3;
         const aaplPrice = 250;
+        const expectedTickers = ['SPY', 'AAPL'];
+        const expectedPositionsValue = 1050;
         const expectedTotal = 1550;
 
         const result = calculatePortfolioValue(
@@ -43,7 +80,9 @@ describe('calculatePortfolioValue', () => {
             { SPY: spyPrice, AAPL: aaplPrice },
         );
 
-        expect(result).toBe(expectedTotal);
+        expect(result.positions.map((valuedPosition) => valuedPosition.ticker)).toEqual(expectedTickers);
+        expect(result.positionsValue).toBe(expectedPositionsValue);
+        expect(result.totalValue).toBe(expectedTotal);
     });
 
     it('Uses current price, not the average cost (loss case)', () => {
@@ -58,7 +97,7 @@ describe('calculatePortfolioValue', () => {
             { SPY: priceBelowAverageCost },
         );
 
-        expect(result).toBe(expectedTotal);
+        expect(result.totalValue).toBe(expectedTotal);
     });
 
     it('Handles fractional shares', () => {
@@ -73,7 +112,7 @@ describe('calculatePortfolioValue', () => {
             { SPY: spyPrice },
         );
 
-        expect(result).toBe(expectedTotal);
+        expect(result.totalValue).toBe(expectedTotal);
     });
 
     it('Throws when a position has no price', () => {
